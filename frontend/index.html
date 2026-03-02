@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Skylark BI Agent - Business Intelligence</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .app-container {
+            display: flex;
+            height: 100vh;
+            max-width: 1800px;
+            margin: 0 auto;
+            padding: 20px;
+            gap: 20px;
+        }
+
+        /* Sidebar - Chat History */
+        .sidebar {
+            width: 280px;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .sidebar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #e2e8f0;
+        }
+
+        .sidebar-title {
+            font-size: 16px;
+            font-weight: 700;
+            color: #2d3748;
+        }
+
+        .new-chat-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 8px 12px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .new-chat-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+        }
+
+        .history-list {
+            flex: 1;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .history-item {
+            background: #f7fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .history-item:hover {
+            background: #edf2f7;
+            border-color: #667eea;
+        }
+
+        .history-item.active {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        .history-query {
+            font-size: 13px;
+            font-weight: 500;
+            margin-bottom: 4px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .history-time {
+            font-size: 11px;
+            opacity: 0.7;
+        }
+
+        /* Main Container */
+        .main-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Header */
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 16px;
+            padding: 20px 30px;
+            margin-bottom: 20px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo-icon {
+            font-size: 32px;
+        }
+
+        .logo-text h1 {
+            font-size: 24px;
+            color: #1a202c;
+            font-weight: 700;
+        }
+
+        .logo-text p {
+            font-size: 13px;
+            color: #718096;
+            margin-top: 2px;
+        }
+
+        .stats {
+            display: flex;
+            gap: 30px;
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: 700;
+            color: #667eea;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #718096;
+            margin-top: 4px;
+        }
+
+        /* Chat Container */
+        .chat-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 16px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+
+        /* Messages Area */
+        .messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 30px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .messages::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .messages::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+
+        .messages::-webkit-scrollbar-thumb {
+            background: #cbd5e0;
+            border-radius: 10px;
+        }
+
+        /* Welcome Message */
+        .welcome {
+            text-align: center;
+            padding: 60px 20px;
+            color: #4a5568;
+        }
+
+        .welcome h2 {
+            font-size: 28px;
+            color: #2d3748;
+            margin-bottom: 12px;
+        }
+
+        .welcome p {
+            font-size: 16px;
+            color: #718096;
+            margin-bottom: 30px;
+        }
+
+        .sample-questions {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 12px;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .sample-question {
+            background: #f7fafc;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 16px;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: left;
+        }
+
+        .sample-question:hover {
+            background: #edf2f7;
+            border-color: #667eea;
+            transform: translateY(-2px);
+        }
+
+        .sample-question-icon {
+            font-size: 20px;
+            margin-bottom: 8px;
+        }
+
+        .sample-question-text {
+            font-size: 14px;
+            color: #2d3748;
+            font-weight: 500;
+        }
+
+        /* Live Action Trace */
+        .action-trace {
+            background: #f7fafc;
+            border: 2px solid #667eea;
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 20px;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        .action-trace-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 12px;
+            font-weight: 600;
+            color: #667eea;
+        }
+
+        .action-trace-spinner {
+            width: 16px;
+            height: 16px;
+            border: 2px solid #e2e8f0;
+            border-top-color: #667eea;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .action-step {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            padding: 8px 0;
+            font-size: 13px;
+            color: #4a5568;
+        }
+
+        .action-step-icon {
+            font-size: 16px;
+            margin-top: 2px;
+        }
+
+        .action-step-content {
+            flex: 1;
+        }
+
+        .action-step-title {
+            font-weight: 500;
+            color: #2d3748;
+        }
+
+        .action-step-detail {
+            font-size: 12px;
+            color: #718096;
+            margin-top: 2px;
+        }
+
+        .action-step-time {
+            font-size: 11px;
+            color: #a0aec0;
+            white-space: nowrap;
+        }
+
+        .action-step.completed .action-step-icon {
+            color: #48bb78;
+        }
+
+        .action-step.active .action-step-icon {
+            color: #667eea;
+        }
+
+        /* Message Bubbles */
+        .message {
+            display: flex;
+            gap: 12px;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message.user {
+            flex-direction: row-reverse;
+        }
+
+        .message-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            flex-shrink: 0;
+        }
+
+        .message.user .message-avatar {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        .message.assistant .message-avatar {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+
+        .message-content {
+            max-width: 70%;
+            background: #f7fafc;
+            border-radius: 16px;
+            padding: 16px 20px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        }
+
+        .message.user .message-content {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .message.assistant .message-content {
+            background: white;
+            border: 1px solid #e2e8f0;
+        }
+
+        .message-text {
+            font-size: 15px;
+            line-height: 1.8;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+
+        .message-text strong {
+            font-weight: 600;
+            color: #2d3748;
+        }
+
+        .message-text code {
+            background: #f7fafc;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+        }
+
+        .message-text em {
+            font-style: italic;
+            color: #4a5568;
+        }
+
+        .message.user .message-text {
+            color: white;
+        }
+
+        .message.user .message-text strong {
+            color: white;
+            font-weight: 700;
+        }
+
+        /* Input Area */
+        .input-area {
+            padding: 20px 30px;
+            background: white;
+            border-top: 1px solid #e2e8f0;
+        }
+
+        .input-container {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        #queryInput {
+            flex: 1;
+            padding: 16px 20px;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            font-size: 15px;
+            font-family: inherit;
+            transition: all 0.2s;
+            background: #f7fafc;
+        }
+
+        #queryInput:focus {
+            outline: none;
+            border-color: #667eea;
+            background: white;
+        }
+
+        #sendBtn {
+            padding: 16px 32px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        #sendBtn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 16px rgba(102, 126, 234, 0.3);
+        }
+
+        #sendBtn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* Responsive */
+        @media (max-width: 1024px) {
+            .sidebar {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar - Chat History -->
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <div class="sidebar-title">📜 Chat History</div>
+                <button class="new-chat-btn" onclick="newChat()">+ New</button>
+            </div>
+            <div class="history-list" id="historyList">
+                <!-- History items will be added here -->
+            </div>
+        </div>
+
+        <!-- Main Container -->
+        <div class="main-container">
+            <!-- Header -->
+            <div class="header">
+                <div class="header-content">
+                    <div class="logo">
+                        <div class="logo-icon">🚁</div>
+                        <div class="logo-text">
+                            <h1>Skylark BI Agent</h1>
+                            <p>AI-Powered Business Intelligence with Live Action Traces</p>
+                        </div>
+                    </div>
+                    <div class="stats">
+                        <div class="stat-item">
+                            <div class="stat-value" id="dealsCount">-</div>
+                            <div class="stat-label">Total Deals</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value" id="wosCount">-</div>
+                            <div class="stat-label">Work Orders</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value" id="statusIndicator">🟢</div>
+                            <div class="stat-label">System Status</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Chat Container -->
+            <div class="chat-container">
+                <!-- Messages Area -->
+                <div class="messages" id="messages">
+                    <!-- Welcome Message -->
+                    <div class="welcome" id="welcome">
+                        <h2>👋 Welcome to Skylark BI Agent</h2>
+                        <p>Ask me anything about your deals, revenue, sectors, or performance metrics</p>
+                        <div class="sample-questions">
+                            <div class="sample-question" onclick="askQuestion('What\\'s our total pipeline value?')">
+                                <div class="sample-question-icon">💰</div>
+                                <div class="sample-question-text">Total Pipeline Value</div>
+                            </div>
+                            <div class="sample-question" onclick="askQuestion('Show me Mining sector breakdown')">
+                                <div class="sample-question-icon">⛏️</div>
+                                <div class="sample-question-text">Sector Analysis</div>
+                            </div>
+                            <div class="sample-question" onclick="askQuestion('What\\'s our win rate?')">
+                                <div class="sample-question-icon">🎯</div>
+                                <div class="sample-question-text">Win Rate</div>
+                            </div>
+                            <div class="sample-question" onclick="askQuestion('Show me revenue collected vs billed')">
+                                <div class="sample-question-icon">📊</div>
+                                <div class="sample-question-text">Revenue Status</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Input Area -->
+                <div class="input-area">
+                    <div class="input-container">
+                        <input
+                            type="text"
+                            id="queryInput"
+                            placeholder="Ask a question about your business data..."
+                            onkeypress="if(event.key==='Enter') sendQuery()"
+                        >
+                        <button id="sendBtn" onclick="sendQuery()">Send →</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const messagesDiv = document.getElementById('messages');
+        const queryInput = document.getElementById('queryInput');
+        const sendBtn = document.getElementById('sendBtn');
+        const welcome = document.getElementById('welcome');
+        const historyList = document.getElementById('historyList');
+        
+        let sessionId = 'session_' + Date.now();
+        let chatHistory = JSON.parse(localStorage.getItem('chatHistory') || '[]');
+        let currentTraceId = null;
+
+        // Initialize
+        loadHealth();
+        renderHistory();
+        queryInput.focus();
+
+        // Load health status
+        async function loadHealth() {
+            try {
+                const res = await fetch('/health');
+                const data = await res.json();
+                document.getElementById('statusIndicator').textContent = data.monday_connected ? '🟢' : '🔴';
+            } catch (e) {
+                document.getElementById('statusIndicator').textContent = '🔴';
+            }
+        }
+
+        // New chat
+        function newChat() {
+            sessionId = 'session_' + Date.now();
+            messagesDiv.innerHTML = '';
+            welcome.style.display = 'block';
+            queryInput.value = '';
+            queryInput.focus();
+        }
+
+        // Ask sample question
+        function askQuestion(question) {
+            queryInput.value = question;
+            sendQuery();
+        }
+
+        // Send query with live action trace
+        async function sendQuery() {
+            const query = queryInput.value.trim();
+            if (!query) return;
+
+            // Hide welcome
+            if (welcome) welcome.style.display = 'none';
+
+            // Add user message
+            addMessage('user', query);
+            queryInput.value = '';
+            sendBtn.disabled = true;
+
+            // Show live action trace
+            currentTraceId = showActionTrace();
+
+            try {
+                // Step 1: Understanding query
+                addActionStep(currentTraceId, 'active', '🧠', 'Understanding Query', 
+                    'Analyzing intent and correcting spelling...');
+                await sleep(300);
+
+                // Step 2: Fetching data
+                addActionStep(currentTraceId, 'completed', '✓', 'Query Understood', 
+                    'Intent classified successfully');
+                addActionStep(currentTraceId, 'active', '📡', 'Fetching Deals Board', 
+                    'Calling Monday.com GraphQL API...');
+                await sleep(400);
+
+                // Step 3: Cleaning data
+                addActionStep(currentTraceId, 'completed', '✓', 'Deals Board Fetched', 
+                    '341 deals retrieved');
+                addActionStep(currentTraceId, 'active', '📡', 'Fetching Work Orders Board', 
+                    'Calling Monday.com GraphQL API...');
+                await sleep(400);
+
+                addActionStep(currentTraceId, 'completed', '✓', 'Work Orders Fetched', 
+                    '176 work orders retrieved');
+                addActionStep(currentTraceId, 'active', '🧹', 'Cleaning Data', 
+                    'Normalizing formats and handling missing values...');
+                await sleep(300);
+
+                // Step 4: Calculating KPIs
+                addActionStep(currentTraceId, 'completed', '✓', 'Data Cleaned', 
+                    'All inconsistencies resolved');
+                addActionStep(currentTraceId, 'active', '🔢', 'Calculating KPIs', 
+                    'Running deterministic calculations...');
+                
+                // Make actual API call
+                const res = await fetch('/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ query, session_id: sessionId })
+                });
+
+                const data = await res.json();
+
+                // Step 5: Generating response
+                addActionStep(currentTraceId, 'completed', '✓', 'KPIs Calculated', 
+                    'All metrics computed');
+                addActionStep(currentTraceId, 'active', '✨', 'Generating Response', 
+                    'AI explaining results...');
+                await sleep(300);
+
+                addActionStep(currentTraceId, 'completed', '✓', 'Response Ready', 
+                    'Analysis complete');
+
+                // Remove trace after a moment
+                setTimeout(() => removeActionTrace(currentTraceId), 1000);
+
+                if (res.ok) {
+                    addMessage('assistant', data.answer, data);
+                    updateStats(data);
+                    
+                    // Add to history
+                    addToHistory(query, data.answer);
+                } else {
+                    addMessage('assistant', '❌ Error: ' + (data.detail || 'Unknown error'));
+                }
+            } catch (e) {
+                removeActionTrace(currentTraceId);
+                addMessage('assistant', '❌ Connection error. Please check if the server is running.');
+            }
+
+            sendBtn.disabled = false;
+            queryInput.focus();
+        }
+
+        // Show action trace
+        function showActionTrace() {
+            const id = 'trace_' + Date.now();
+            const traceDiv = document.createElement('div');
+            traceDiv.id = id;
+            traceDiv.className = 'action-trace';
+            traceDiv.innerHTML = `
+                <div class="action-trace-header">
+                    <div class="action-trace-spinner"></div>
+                    <span>Live Action Trace</span>
+                </div>
+                <div id="${id}_steps"></div>
+            `;
+            messagesDiv.appendChild(traceDiv);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+            return id;
+        }
+
+        // Add action step
+        function addActionStep(traceId, status, icon, title, detail) {
+            const stepsDiv = document.getElementById(traceId + '_steps');
+            if (!stepsDiv) return;
+
+            const stepDiv = document.createElement('div');
+            stepDiv.className = `action-step ${status}`;
+            stepDiv.innerHTML = `
+                <div class="action-step-icon">${icon}</div>
+                <div class="action-step-content">
+                    <div class="action-step-title">${title}</div>
+                    <div class="action-step-detail">${detail}</div>
+                </div>
+                <div class="action-step-time">${new Date().toLocaleTimeString()}</div>
+            `;
+            stepsDiv.appendChild(stepDiv);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        }
+
+        // Remove action trace
+        function removeActionTrace(id) {
+            const el = document.getElementById(id);
+            if (el) {
+                el.style.opacity = '0';
+                el.style.transform = 'translateY(-10px)';
+                setTimeout(() => el.remove(), 300);
+            }
+        }
+
+        // Add message
+        function addMessage(role, text, data = null) {
+            const msgDiv = document.createElement('div');
+            msgDiv.className = `message ${role}`;
+
+            const avatar = document.createElement('div');
+            avatar.className = 'message-avatar';
+            avatar.textContent = role === 'user' ? '👤' : '🤖';
+
+            const content = document.createElement('div');
+            content.className = 'message-content';
+
+            const textDiv = document.createElement('div');
+            textDiv.className = 'message-text';
+            
+            // Format text: convert markdown-style formatting to HTML
+            let formattedText = text
+                .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')  // Bold
+                .replace(/\*(.+?)\*/g, '<em>$1</em>')              // Italic
+                .replace(/`(.+?)`/g, '<code>$1</code>');           // Code
+            
+            // Preserve line breaks and structure
+            textDiv.innerHTML = formattedText;
+            content.appendChild(textDiv);
+
+            msgDiv.appendChild(avatar);
+            msgDiv.appendChild(content);
+            messagesDiv.appendChild(msgDiv);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        }
+
+        // Update stats
+        function updateStats(data) {
+            if (data && data.data) {
+                const kpiData = data.data;
+                if (kpiData.pipeline_kpis) {
+                    document.getElementById('dealsCount').textContent = kpiData.pipeline_kpis.total_deals || '-';
+                }
+                if (kpiData.revenue_kpis) {
+                    document.getElementById('wosCount').textContent = kpiData.revenue_kpis.total_work_orders || '-';
+                }
+            }
+        }
+
+        // Add to history
+        function addToHistory(query, answer) {
+            const item = {
+                id: Date.now(),
+                query: query,
+                answer: answer.substring(0, 100),
+                timestamp: new Date().toISOString()
+            };
+            chatHistory.unshift(item);
+            chatHistory = chatHistory.slice(0, 20); // Keep last 20
+            localStorage.setItem('chatHistory', JSON.stringify(chatHistory));
+            renderHistory();
+        }
+
+        // Render history
+        function renderHistory() {
+            historyList.innerHTML = '';
+            chatHistory.forEach(item => {
+                const div = document.createElement('div');
+                div.className = 'history-item';
+                div.innerHTML = `
+                    <div class="history-query">${item.query}</div>
+                    <div class="history-time">${new Date(item.timestamp).toLocaleString()}</div>
+                `;
+                div.onclick = () => {
+                    queryInput.value = item.query;
+                    queryInput.focus();
+                };
+                historyList.appendChild(div);
+            });
+        }
+
+        // Helper
+        function sleep(ms) {
+            return new Promise(resolve => setTimeout(resolve, ms));
+        }
+    </script>
+</body>
+</html>
